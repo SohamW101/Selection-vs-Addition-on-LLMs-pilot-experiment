@@ -1,0 +1,160 @@
+# =============================================================================
+# Pilot v4 configuration (with SEAP added).
+#
+# Key changes vs v3 (see ANALYSIS.md for the diagnostic):
+#  - SCORER: content-likelihood (acc_norm) + PMI. Letter-logit is kept only
+#    as a diagnostic field. The option letter is no longer the prediction signal.
+#  - LORA TARGET: option text, not letter. The letter is removed from the
+#    supervised continuation.
+#  - WANDA CALIBRATION: per-N strict mode by default (calib = N labeled prompts).
+#    The legacy "fill to calib_target with unlabeled pool" lives in a parallel
+#    ablation arm (wanda_unlabeled).
+#  - DATASETS: MedQA + PubMedQA + ARC-Easy. ARC-Challenge dropped (train pool
+#    of ~1.1k items can't support N=5000 with a 1k eval slice).
+#  - SEEDS: actually run all three (config-level seeds was set in v3 but the
+#    code only ran seed 11).
+#  - SEAP added under `seap:`. Same dataset/seed/N grid as Wanda, with its own
+#    hyperparameter sweep — see notes in src/seap.py.
+# =============================================================================
+
+# ---- Model ----
+model:
+  name: "meta-llama/Llama-3.1-8B-Instruct"
+  dtype: "bfloat16"
+  trust_remote_code: false
+
+# ---- Datasets ----
+datasets:
+  medqa:
+    hf_name: "GBaker/MedQA-USMLE-4-options"
+    n_options: 4
+  pubmedqa:
+    hf_name: "qiaojin/PubMedQA"
+    hf_config_labeled: "pqa_labeled"
+    hf_config_unlabeled: "pqa_unlabeled"
+    n_options: 3
+  arc_easy:
+    hf_name: "allenai/ai2_arc"
+    hf_config: "ARC-Easy"
+    n_options: 4
+
+# ---- Data sweep ----
+n_values: [20, 100, 500, 1000, 2000, 5000]
+seeds: [11, 22, 33]
+eval_test_size: 1000
+calib_max_seq_len: 512
+train_max_seq_len: 1024
+eval_max_seq_len: 1024
+
+# ---- Selection: Wanda-style pruning ----
+wanda:
+  sparsity: [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50]
+  calib_mode: "strict"
+  calib_min: 16
+  calib_target: 256
+  calibration_text: "question_only"
+
+# ---- Control: random mask at matched sparsity ----
+random_mask:
+  sparsity: [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50]
+  n_runs: 1
+
+# ---- Selection: SEAP (Sparse Expert Activation Pruning) ----
+#
+# SEAP is a structured pruning method that prunes whole attention heads and
+# whole MLP intermediate channels, based on per-task activation statistics
+# (variance or RMS) multiplied by the column-wise squared L2 norm of the
+# corresponding output projection (o_proj for attention, down_proj for MLP).
+# See src/seap.py for the full reference + GQA-safe implementation details.
+#
+# Any list-valued knob below is swept (cartesian product). Scalar values are
+# treated as singletons. The default grid below is moderate: ~4×8 ≈ 32
+# configs per (dataset, N, seed) — adjust to taste.
+#
+# Headline arm: score_method=WIFV, sparsity_strategy=logistic (paper default
+# layer schedule), calib_mode=strict (apples-to-apples with LoRA), calib
+# = N labeled prompts. The unlabeled ablation arm is opt-in via calib_mode.
+seap:
+  # Pruning level — same grid as Wanda so direct comparison is clean.
+  # (For structured pruning these correspond to fraction of heads /
+  # channels removed, not weight-row sparsity; "matched sparsity" is in the
+  # cost-weighted sense reported in seap_diag.param_cost_weighted_sparsity.)
+  sparsity: [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50]
+
+  # WIFV  = var(activation_in) * ||W_col||^2     (FLAP-style, paper s_F)
+  # WIFN  = sqrt(E[act_in^2])   * ||W_col||^2   (Wanda-style, paper s_W variant)
+  # Sweep both — the paper reports them at parity, with WIFV usually
+  # slightly stronger on low-sparsity regimes.
+  score_method: ["WIFV", "WIFN"]
+
+  # uniform   : same sparsity in every (non-protected) layer.
+  # logistic  : paper schedule  ρ_ℓ = Λ · σ(k·(ℓ/(L−1) − x0)),  deeper = sparser.
+  # global    : global cost-weighted ranking across all heads + all channels.
+  #             Most flexible; tends to leave shallow layers near-untouched
+  #             at low target sparsity (matches the paper's main result).
+  sparsity_strategy: ["uniform", "logistic", "global"]
+
+  # Logistic schedule parameters (only used when sparsity_strategy=="logistic").
+  # Paper defaults: x0 = 0.3, k = 1, Λ = 2 * target_sparsity. We sweep two
+  # values of x0 and k around the paper recommendation by default; expand
+  # this list to do a tighter sweep.
+  logistic_x0: [0.2, 0.3, 0.4]
+  logistic_k:  [1.0, 2.0]
+  # logistic_lambda_scale: None  → auto-rescale so the average sparsity over
+  # non-protected layers exactly equals the target (recommended — makes the
+  # "sparsity" knob always honest). A positive float reproduces the paper's
+  # behaviour where Λ = lambda_scale * sparsity and the actual mean drifts.
+  logistic_lambda_scale: [null]
+
+  # Protect the first N and last N layers from pruning. Keeping the final
+  # layer untouched is a free win in our experience: the LM head depends
+  # heavily on its features and they're cheap to keep.
+  protect_head: 0
+  protect_tail: 1
+
+  # Global strategy cost-weighting: True = head_cost = (4/3)*(hidden/heads),
+  # MLP cost = 1.0 (matches paper); False = both = 1 (pure score ranking).
+  head_cost_weighting: true
+
+  # Calibration set construction — semantics are identical to Wanda's.
+  calib_mode: ["strict"]          # add "unlabeled" to also run the asymmetric arm
+  calib_min: 16
+  calib_target: 256
+  calibration_text: ["question_only"]   # also support "full_prompt"
+
+# ---- Addition: LoRA (full-precision base, no quantization) ----
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj",
+                   "gate_proj", "up_proj", "down_proj"]
+  bias: "none"
+  optimizer: "adamw_torch"
+  learning_rate: 5.0e-5
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.06
+  weight_decay: 1.0e-4
+  num_train_epochs: 3
+  low_n_threshold: 200
+  low_n_num_train_epochs: 2
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8
+  gradient_checkpointing: true
+  bf16: true
+  max_grad_norm: 1.0
+  early_stopping_patience: 2
+  eval_strategy: "epoch"
+  save_strategy: "no"
+  logging_steps: 10
+  report_to: "none"
+
+# ---- Eval / Scoring ----
+eval:
+  scoring: "content_lennorm"
+  report_all: true
+  batch_size: 2
+
+# ---- IO ----
+output_dir: "results"
+hf_cache_dir: null

@@ -1,0 +1,19 @@
+# IA³ — span-PRESERVING (gain-only) adapter.
+#
+# IA³ rescales activations along a small set of axes (K, V, FFN-up). Crucially
+# the *direction* of the underlying weight columns is unchanged — only their
+# magnitude — so under our framing this is the "gain-modulation" arm.
+name: ia3
+peft_kind: ia3
+target_modules:
+  # GPT-NeoX (Pythia) names: attn.{query,key,value,dense}, mlp.{dense_h_to_4h,dense_4h_to_h}
+  # IA³ conventionally targets key, value, and the FFN up-projection.
+  - "key"
+  - "value"
+  - "dense_h_to_4h"
+feedforward_modules:
+  - "dense_h_to_4h"
+# IA³ has no rank knob. Approximate parameter count for Pythia-1.4B:
+#   2 (k,v) * d_model * n_layers  +  1 (ffn-up) * 4*d_model * n_layers
+#   = (2*2048 + 8192) * 24 = 294 912 ≈ 0.3 M  (proposal estimate: ~73k uses a
+#   different IA³ variant; we report the actual count post-instantiation).

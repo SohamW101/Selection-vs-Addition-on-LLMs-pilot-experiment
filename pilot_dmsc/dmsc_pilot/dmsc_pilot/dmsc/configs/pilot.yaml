@@ -1,0 +1,116 @@
+# =============================================================================
+# DMSC Pilot — canonical configuration
+# =============================================================================
+# This is the *only* file you need to touch to reproduce the pilot.
+# Everything else is referenced by path.
+
+experiment:
+  name: dmsc_pilot_v1
+  output_dir: ./runs           # checkpoints, logs, activation caches
+  results_dir: ./results       # JSON artifacts consumed by 05_analyze.py
+  plots_dir: ./plots
+  seeds: [0, 1, 2]             # 3 random seeds (matches pilot plan §2.6)
+
+determinism:
+  torch_use_deterministic_algorithms: true
+  cublas_workspace_config: ":4096:8"
+  cudnn_deterministic: true
+  cudnn_benchmark: false
+
+# -----------------------------------------------------------------------------
+# Base model
+# -----------------------------------------------------------------------------
+model: configs/model/pythia-1.4b.yaml
+
+# -----------------------------------------------------------------------------
+# Domains (Branch A and Branch B both iterate over these)
+# -----------------------------------------------------------------------------
+domains:
+  - configs/domains/news.yaml      # D1 — low residual (in-distribution news)
+  - configs/domains/pubmedqa.yaml  # D2 — medium
+  - configs/domains/code.yaml      # D3 — medium-high
+  - configs/domains/smiles.yaml    # D4 — high residual
+
+# -----------------------------------------------------------------------------
+# Branch A — compatibility estimation (NO training)
+# -----------------------------------------------------------------------------
+compatibility:
+  metric: configs/compatibility/pca_residual.yaml
+  # Pile validation sample used to build the pretrained activation basis.
+  base_corpus:
+    name: pile_validation_sample
+    hf_dataset: "monology/pile-uncopyrighted"   # uncopyrighted Pile mirror
+    split: validation
+    revision: main
+    n_sequences: 10000                          # n in proposal §3.1
+    seq_len: 512
+    text_column: text
+  layers:
+    extract: residual_stream_post_block         # post-block residual stream
+    indices: "all"                              # all 24 transformer blocks of Pythia-1.4B
+  aggregate:
+    per_token: false                            # token-averaged (one vector / seq / layer)
+    layer_aggregate: mean_mid_late              # report mean over layers >= floor(L/2)
+    energy_threshold: 0.99                      # η in proposal — keep smallest k s.t. ΣS²≥0.99
+  activation_cache:
+    dtype: float16
+    root: ./runs/activations
+
+# -----------------------------------------------------------------------------
+# Branch B — fine-tuning (must be identical across methods wherever possible)
+# -----------------------------------------------------------------------------
+finetuning:
+  methods:
+    - configs/finetuning/ia3.yaml
+    - configs/finetuning/lora_r4.yaml
+    - configs/finetuning/lora_r16.yaml
+    - configs/finetuning/lora_r64.yaml
+  optimization:
+    optimizer: adamw
+    weight_decay: 0.0
+    betas: [0.9, 0.999]
+    eps: 1.0e-8
+    grad_clip: 1.0
+    scheduler: cosine
+    warmup_steps: 50
+    total_steps: 600                            # ~3 epochs at batch 8, 5k train sequences
+    batch_size: 8
+    grad_accum: 2                               # effective batch 16
+    seq_len: 512
+    eval_every_steps: 100
+    save_every_steps: 600                       # only final checkpoint
+    precision: bf16
+    learning_rate_sweep: [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3]   # tied across methods
+    learning_rate_default: 3.0e-4               # fallback if sweep disabled
+  data:
+    n_train_sequences: 5000
+    n_val_sequences: 500
+
+# -----------------------------------------------------------------------------
+# Analysis (Branch C — runs after A and B both finished)
+# -----------------------------------------------------------------------------
+analysis:
+  bootstrap:
+    n_resamples: 10000
+    method: percentile
+    ci: 0.95
+    rng_seed: 12345
+  controls:
+    random_subspace:
+      enabled: true
+      n_trials: 20
+    shuffled_domain:
+      enabled: true
+      n_permutations: 10000
+  partial_correlation:
+    control_variable: base_ppl                  # base-model perplexity on D (no adapter)
+  decision_rule:
+    # The pre-registered PROCEED / KILL criteria from the pilot plan.
+    proceed_if:
+      spearman_min: 0.8
+      partial_spearman_min: 0.5
+      random_subspace_max: 0.2
+    kill_if:
+      spearman_max: 0.4                         # |ρ| below this OR random control competitive
+      partial_spearman_near_zero_abs: 0.1
+    # Anything else → INCONCLUSIVE

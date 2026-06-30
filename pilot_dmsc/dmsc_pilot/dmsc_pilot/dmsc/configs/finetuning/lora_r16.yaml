@@ -1,0 +1,13 @@
+name: lora_r16
+peft_kind: lora
+r: 16
+alpha: 32
+lora_dropout: 0.0
+bias: none
+target_modules:
+  - "query"
+  - "key"
+  - "value"
+  - "dense"
+  - "dense_h_to_4h"
+  - "dense_4h_to_h"

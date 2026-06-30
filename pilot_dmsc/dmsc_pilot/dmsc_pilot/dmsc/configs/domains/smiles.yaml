@@ -1,0 +1,30 @@
+# D4 — SMILES chemistry strings. Expected HIGH out-of-span residual.
+id: smiles
+hf_dataset: "scikit-fingerprints/MoleculeNet_ClinTox"
+hf_config: null
+revision: "main"
+train_split: "train"
+val_split: "test"                      # MoleculeNet ClinTox has predefined splits
+text_column: "SMILES"
+task_type: "causal_lm"
+n_train_sequences: 5000                # upsampled with replacement from ClinTox train (~1.4k)
+n_val_sequences: 500                   # from ClinTox test
+seq_len: 256                           # SMILES are short; truncating at 512 wastes compute
+preprocessing:
+  deduplicate: true                    # canonicalize via RDKit if available, else string-dedupe
+  validate_smiles: optional            # if RDKit installed, drop invalid SMILES; else keep all
+  drop_train_in_val: true              # exact-string contamination check
+notes: >-
+  ClinTox SMILES are far from natural-language Pile; this is intended to be the
+  HIGH-residual extreme of the pilot. We use causal-LM CE on the raw SMILES
+  string (no prompt). This deliberately mirrors how a code/SMILES LM would
+  actually be adapted — by simply continuing pretraining on SMILES tokens —
+  which is what the proposal calls "span-extending" pressure.
+fallback_dataset:
+  # If scikit-fingerprints is unavailable on the host, fall back to a small
+  # public mirror of ClinTox SMILES. Both paths produce the same `SMILES` column.
+  hf_dataset: "alxfgh/ClinTox"
+  hf_config: null
+  train_split: "train"
+  val_split: "test"
+  text_column: "smiles"

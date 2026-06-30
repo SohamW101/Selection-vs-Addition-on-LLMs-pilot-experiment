@@ -1,0 +1,45 @@
+# D3 — Code completion. Expected MEDIUM-HIGH out-of-span residual.
+#
+# We combine MBPP (train split) and HumanEval (used only for validation NOT
+# present in MBPP). HumanEval is small (~164 problems) so we use *all* of it as
+# validation; MBPP train split (374 problems) is the train set, optionally
+# upsampled to reach n_train_sequences by uniform sampling with replacement on
+# distinct problem ids. Decontamination: the union of canonical solutions and
+# tests in MBPP is checked against HumanEval verbatim (str-equality on stripped
+# code) and any overlapping rows are dropped from train.
+id: code
+hf_dataset: "mbpp"
+hf_config: "sanitized"
+revision: "main"
+train_split: "train"
+val_dataset: "openai_humaneval"
+val_config: null
+val_split: "test"
+task_type: "causal_lm_qa"
+prompt_template: |
+  # {prompt}
+  {code}
+val_prompt_template: |
+  {prompt}
+  {canonical_solution}
+fields:
+  train:
+    prompt: "prompt"
+    code: "code"
+  val:
+    prompt: "prompt"
+    canonical_solution: "canonical_solution"
+n_train_sequences: 5000              # upsampled with replacement from ~374 unique MBPP problems
+n_val_sequences: 164                 # full HumanEval test split (no oversampling on val)
+seq_len: 512
+preprocessing:
+  deduplicate: true
+  decontaminate_against_val: true    # drop train rows whose `code` matches any HumanEval canonical_solution
+truncation:
+  strategy: keep_answer
+  loss_on_prompt: false              # only the `code` / `canonical_solution` span contributes to loss
+notes: >-
+  Upsampling with replacement to 5k is documented as a deliberate deviation —
+  it keeps the optimization budget identical across all four domains, which
+  matters for the fairness of the adaptation-gap comparison. The number of
+  *unique* problems is reported alongside the loss.

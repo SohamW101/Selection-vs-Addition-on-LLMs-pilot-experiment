@@ -1,0 +1,39 @@
+# D2 — Biomedical QA. Expected MEDIUM out-of-span residual.
+#
+# Leakage-avoidance: PubMedQA originally ships with a yes/no/maybe label PLUS a
+# long-form "long_answer" explanation. We *deliberately discard* the categorical
+# label and train as free-form completion of the long answer given the question
+# + context. This avoids:
+#   (a) option-letter leakage (there are no A/B/C/D options),
+#   (b) class-imbalance shortcuts on yes/no/maybe.
+id: pubmedqa
+hf_dataset: "bigbio/pubmed_qa"
+hf_config: "pubmed_qa_labeled_fold0_source"
+revision: "main"
+train_split: "train"
+val_split: "validation"
+task_type: "causal_lm_qa"
+prompt_template: |
+  Question: {question}
+  Context: {context}
+  Answer: {long_answer}
+fields:
+  question: "QUESTION"
+  context: "CONTEXTS"             # list[str] — joined with "\n\n"
+  long_answer: "LONG_ANSWER"
+context_join: "\n\n"
+n_train_sequences: 5000
+n_val_sequences: 500
+seq_len: 512
+preprocessing:
+  strip_html: false
+  deduplicate: true
+  drop_if_long_answer_in_context: true   # paranoia: drop rows where the answer text already appears verbatim in the context
+truncation:
+  strategy: keep_answer             # if total > seq_len, truncate context from the LEFT, never the answer
+  loss_on_prompt: false             # compute LM loss only on the long-answer span (prompt is masked)
+notes: >-
+  We mask the prompt span out of the loss (standard SFT mask) so that the
+  validation loss is genuinely a measure of how well the model can produce the
+  long-form answer given the question+context, not how well it can re-produce
+  the question.

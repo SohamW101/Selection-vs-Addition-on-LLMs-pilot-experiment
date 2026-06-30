@@ -1,0 +1,14 @@
+name: lora_r4
+peft_kind: lora
+r: 4
+alpha: 8                     # alpha = 2r is the de-facto-standard scale
+lora_dropout: 0.0
+bias: none
+# Same module set across r=4/16/64 to keep capacity scaling clean.
+target_modules:
+  - "query"
+  - "key"
+  - "value"
+  - "dense"                  # attn output projection
+  - "dense_h_to_4h"          # FFN up
+  - "dense_4h_to_h"          # FFN down

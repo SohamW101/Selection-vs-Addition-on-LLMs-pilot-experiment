@@ -1,0 +1,13 @@
+# PCA-residual compatibility metric (first concrete implementation of
+# CompatibilityMetric). New metrics can be added by introducing a new YAML in
+# this directory and a new class under src/compatibility/.
+name: pca_residual
+class: src.compatibility.pca_residual.PCAResidualMetric
+params:
+  energy_threshold: 0.99      # η — smallest k s.t. cumulative σ² ≥ η * total
+  center: true                # subtract per-layer mean of base activations before SVD
+  per_token: false            # token-averaged (proposal default)
+  layer_aggregate: mean_mid_late
+  # When `per_layer_report: true`, the score() dict also includes one entry per
+  # layer (`R_layer_{i}`) in addition to the aggregate `R`.
+  per_layer_report: true

@@ -1,0 +1,40 @@
+2026-06-28 03:28:43,447 | INFO    | audit | --- auditing domain 'news' ---
+2026-06-28 03:29:19,708 | INFO    | audit | [INFO] train_val_contamination: no exact-id overlap between train and val splits.
+2026-06-28 03:29:19,708 | INFO    | audit | [INFO] option_letter_leakage: no A/B/C/D option patterns detected in a 50-row sample.
+2026-06-28 03:29:19,708 | INFO    | audit | [INFO] val_length_distribution: val seq lengths: min=94 max=512 mean=484.7
+2026-06-28 03:29:19,708 | INFO    | audit | --- auditing domain 'pubmedqa' ---
+2026-06-28 03:29:29,683 | INFO    | audit | [INFO] train_val_contamination: no exact-id overlap between train and val splits.
+2026-06-28 03:29:29,683 | WARNING | audit | [WARNING] within_split_duplicates: 4550 duplicate training sequences in domain 'pubmedqa'.
+2026-06-28 03:29:29,683 | WARNING | audit | [WARNING] option_letter_leakage: 3/50 sampled training sequences contain option-letter patterns (A)/B)/C)/D)). Verify this domain is not implicitly multiple-choice.
+2026-06-28 03:29:29,683 | INFO    | audit | [INFO] val_length_distribution: val seq lengths: min=166 max=512 mean=365.9
+2026-06-28 03:29:29,683 | INFO    | audit | --- auditing domain 'code' ---
+2026-06-28 03:29:44,531 | INFO    | audit | [INFO] train_val_contamination: no exact-id overlap between train and val splits.
+2026-06-28 03:29:44,531 | INFO    | audit | [INFO] within_split_duplicates: 4880 duplicate training sequences are present BY DESIGN (upsampled-with-replacement domain).
+2026-06-28 03:29:44,531 | WARNING | audit | [WARNING] option_letter_leakage: 1/50 sampled training sequences contain option-letter patterns (A)/B)/C)/D)). Verify this domain is not implicitly multiple-choice.
+2026-06-28 03:29:44,531 | INFO    | audit | [INFO] val_length_distribution: val seq lengths: min=51 max=512 mean=204.6
+2026-06-28 03:29:44,531 | INFO    | audit | --- auditing domain 'smiles' ---
+2026-06-28 03:29:49,609 | INFO    | audit | [INFO] train_val_contamination: no exact-id overlap between train and val splits.
+2026-06-28 03:29:49,609 | INFO    | audit | [INFO] within_split_duplicates: 3655 duplicate training sequences are present BY DESIGN (upsampled-with-replacement domain).
+2026-06-28 03:29:49,609 | INFO    | audit | [INFO] option_letter_leakage: no A/B/C/D option patterns detected in a 50-row sample.
+2026-06-28 03:29:49,609 | INFO    | audit | [INFO] val_length_distribution: val seq lengths: min=10 max=230 mean=53.7
+2026-06-28 03:29:49,609 | INFO    | audit | summary written to /home/ankit/Biconnected_component/dmsc/results/audit_summary.json
+2026-06-28 03:47:12,484 | INFO    | audit | --- auditing domain 'news' ---
+2026-06-28 03:47:48,535 | INFO    | audit | [INFO] train_val_contamination: no exact-id overlap between train and val splits.
+2026-06-28 03:47:48,535 | INFO    | audit | [INFO] option_letter_leakage: no A/B/C/D option patterns detected in a 50-row sample.
+2026-06-28 03:47:48,535 | INFO    | audit | [INFO] val_length_distribution: val seq lengths: min=188 max=512 mean=482.7
+2026-06-28 03:47:48,535 | INFO    | audit | --- auditing domain 'pubmedqa' ---
+2026-06-28 03:47:58,275 | INFO    | audit | [INFO] train_val_contamination: no exact-id overlap between train and val splits.
+2026-06-28 03:47:58,275 | WARNING | audit | [WARNING] within_split_duplicates: 4550 duplicate training sequences in domain 'pubmedqa'.
+2026-06-28 03:47:58,275 | WARNING | audit | [WARNING] option_letter_leakage: 3/50 sampled training sequences contain option-letter patterns (A)/B)/C)/D)). Verify this domain is not implicitly multiple-choice.
+2026-06-28 03:47:58,276 | INFO    | audit | [INFO] val_length_distribution: val seq lengths: min=166 max=512 mean=365.9
+2026-06-28 03:47:58,276 | INFO    | audit | --- auditing domain 'code' ---
+2026-06-28 03:48:14,497 | INFO    | audit | [INFO] train_val_contamination: no exact-id overlap between train and val splits.
+2026-06-28 03:48:14,497 | INFO    | audit | [INFO] within_split_duplicates: 4880 duplicate training sequences are present BY DESIGN (upsampled-with-replacement domain).
+2026-06-28 03:48:14,497 | WARNING | audit | [WARNING] option_letter_leakage: 1/50 sampled training sequences contain option-letter patterns (A)/B)/C)/D)). Verify this domain is not implicitly multiple-choice.
+2026-06-28 03:48:14,497 | INFO    | audit | [INFO] val_length_distribution: val seq lengths: min=51 max=512 mean=204.6
+2026-06-28 03:48:14,497 | INFO    | audit | --- auditing domain 'smiles' ---
+2026-06-28 03:48:19,653 | INFO    | audit | [INFO] train_val_contamination: no exact-id overlap between train and val splits.
+2026-06-28 03:48:19,653 | INFO    | audit | [INFO] within_split_duplicates: 3665 duplicate training sequences are present BY DESIGN (upsampled-with-replacement domain).
+2026-06-28 03:48:19,653 | INFO    | audit | [INFO] option_letter_leakage: no A/B/C/D option patterns detected in a 50-row sample.
+2026-06-28 03:48:19,653 | INFO    | audit | [INFO] val_length_distribution: val seq lengths: min=8 max=228 mean=49.9
+2026-06-28 03:48:19,653 | INFO    | audit | summary written to /home/ankit/Biconnected_component/dmsc/results/audit_summary.json

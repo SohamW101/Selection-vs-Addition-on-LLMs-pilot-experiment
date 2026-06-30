@@ -1,0 +1,19 @@
+# Pythia-1.4B — chosen because The Pile is publicly available, so we can
+# construct the activation basis from genuine pretraining-distribution data.
+hf_id: "EleutherAI/pythia-1.4b"
+revision: "main"
+tokenizer:
+  hf_id: "EleutherAI/pythia-1.4b"
+  revision: "main"
+  pad_token: eos                # Pythia has no pad; we use eos and mask in loss
+dtype_load: bfloat16
+device_map: cuda
+n_layers: 24
+d_model: 2048
+# Hook key used by HF GPT-NeoX-style models. Each block's *output* is the
+# post-block residual stream we want (block(x) = x + attn + mlp).
+hidden_state_hook: "outputs.hidden_states"   # forward(output_hidden_states=True) returns L+1 tensors
+# Hidden state index convention:
+#   hidden_states[0]   -> embeddings
+#   hidden_states[i]   -> output of block i-1 (i=1..L)
+# We use indices 1..L for "post-block residual stream".

@@ -1,0 +1,21 @@
+# D1 — English news. Expected LOW out-of-span residual (in distribution for
+# Pythia, which was trained on The Pile incl. CommonCrawl + news-style web).
+id: news
+hf_dataset: "cnn_dailymail"
+hf_config: "3.0.0"
+revision: "main"
+train_split: "train"
+val_split: "validation"
+text_column: "article"            # we predict the full article text (free-form LM)
+task_type: "causal_lm"            # next-token prediction loss on article text
+n_train_sequences: 5000
+n_val_sequences: 500
+seq_len: 512
+preprocessing:
+  strip_html: true
+  min_chars: 200                  # discard suspiciously short articles
+  deduplicate: true               # exact-match dedup by article hash
+notes: >-
+  We use the full article text as a free-form LM target so the loss is
+  comparable across the four domains (all use causal-LM CE). No prompt /
+  answer split for this domain, no option letters.

@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+runs/
+cache/
+results/*.json
+!results/.gitkeep
+plots/*.png
+plots/*.pdf
+!plots/.gitkeep
+.DS_Store
+.env
