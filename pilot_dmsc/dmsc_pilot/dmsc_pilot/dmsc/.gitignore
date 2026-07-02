@@ -8,10 +8,7 @@ venv/
 htmlcov/
 runs/
 cache/
-results/*.json
 !results/.gitkeep
-plots/*.png
-plots/*.pdf
 !plots/.gitkeep
 .DS_Store
 .env

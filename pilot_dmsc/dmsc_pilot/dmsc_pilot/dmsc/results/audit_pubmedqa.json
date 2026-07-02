@@ -1,0 +1,38 @@
+{
+  "domain_id": "pubmedqa",
+  "n_findings": 4,
+  "has_errors": false,
+  "findings": [
+    {
+      "level": "INFO",
+      "check": "train_val_contamination",
+      "message": "no exact-id overlap between train and val splits.",
+      "detail": {}
+    },
+    {
+      "level": "WARNING",
+      "check": "within_split_duplicates",
+      "message": "4550 duplicate training sequences in domain 'pubmedqa'.",
+      "detail": {}
+    },
+    {
+      "level": "WARNING",
+      "check": "option_letter_leakage",
+      "message": "3/50 sampled training sequences contain option-letter patterns (A)/B)/C)/D)). Verify this domain is not implicitly multiple-choice.",
+      "detail": {}
+    },
+    {
+      "level": "INFO",
+      "check": "val_length_distribution",
+      "message": "val seq lengths: min=166 max=512 mean=365.9",
+      "detail": {}
+    }
+  ],
+  "counts": {
+    "n_train": 5000,
+    "n_train_unique": 450,
+    "n_val": 50,
+    "seq_len": 512
+  },
+  "notes": "PubMedQA reformulated as free-form long-answer completion (no A/B/C/D letters; prompt is masked from loss)."
+}

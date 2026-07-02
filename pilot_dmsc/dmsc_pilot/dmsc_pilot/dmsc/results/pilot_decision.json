@@ -1,0 +1,18 @@
+{
+  "decision": "KILL",
+  "reasons": [
+    "Random-subspace \u03c1=0.800 is competitive with the observed \u03c1=0.600; predictor is not specific to the pretrained basis."
+  ],
+  "inputs": {
+    "spearman": 0.6000000000000001,
+    "partial_spearman": -0.6000000000000001,
+    "random_subspace_rho": 0.7999999999999999,
+    "thresholds": {
+      "proceed_if.spearman_min": 0.8,
+      "proceed_if.partial_spearman_min": 0.5,
+      "proceed_if.random_subspace_max": 0.2,
+      "kill_if.spearman_max": 0.4,
+      "kill_if.partial_spearman_near_zero_abs": 0.1
+    }
+  }
+}

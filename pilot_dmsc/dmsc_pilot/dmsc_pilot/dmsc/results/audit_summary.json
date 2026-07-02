@@ -1,0 +1,21 @@
+{
+  "domains": {
+    "news": {
+      "has_errors": false,
+      "n_findings": 3
+    },
+    "pubmedqa": {
+      "has_errors": false,
+      "n_findings": 4
+    },
+    "code": {
+      "has_errors": false,
+      "n_findings": 4
+    },
+    "smiles": {
+      "has_errors": false,
+      "n_findings": 4
+    }
+  },
+  "all_clear": true
+}

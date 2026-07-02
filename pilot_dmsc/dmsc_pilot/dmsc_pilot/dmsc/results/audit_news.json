@@ -1,0 +1,32 @@
+{
+  "domain_id": "news",
+  "n_findings": 3,
+  "has_errors": false,
+  "findings": [
+    {
+      "level": "INFO",
+      "check": "train_val_contamination",
+      "message": "no exact-id overlap between train and val splits.",
+      "detail": {}
+    },
+    {
+      "level": "INFO",
+      "check": "option_letter_leakage",
+      "message": "no A/B/C/D option patterns detected in a 50-row sample.",
+      "detail": {}
+    },
+    {
+      "level": "INFO",
+      "check": "val_length_distribution",
+      "message": "val seq lengths: min=188 max=512 mean=482.7",
+      "detail": {}
+    }
+  ],
+  "counts": {
+    "n_train": 5000,
+    "n_train_unique": 5000,
+    "n_val": 500,
+    "seq_len": 512
+  },
+  "notes": "cnn_dailymail full-article LM target"
+}
